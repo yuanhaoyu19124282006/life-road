@@ -968,3 +968,25 @@ progress::-moz-progress-bar {
     scroll-behavior: auto !important;
   }
 }
+
+/* Spatial journey keeps HUD in screen coordinates. */
+.spatial-page { position: relative; }
+.spatial-stage { position: sticky; top: 0; height: 100vh; width: 100%; }
+.tunnel-hud { position: absolute; inset: 0; pointer-events: none; color: #242e29; }
+.tunnel-hud nav { position: absolute; right: 3vw; top: 130px; display: flex; flex-direction: column; gap: 8px; }
+.tunnel-hud button { pointer-events: auto; color: inherit; background: #f0eee2d9; border: 1px solid #58635940; border-radius: 3px; padding: 9px 12px; }
+.tunnel-hud nav button { text-align: left; font-size: 12px; }
+.tunnel-hud nav button span { margin-left: 12px; }
+.tunnel-hud nav button[aria-current] { background: #263c32; color: #f5f1df; }
+.featured-copy { position: absolute; bottom: 100px; right: 5vw; width: 350px; }
+.featured-copy section { position: absolute; bottom: 0; width: 100%; padding: 18px 22px; background: #eeece1ed; border-left: 2px solid #68776b; }
+.featured-copy h1 { font-family: 'Instrument Serif', serif; font-size: 36px; font-weight: 400; margin: 8px 0; }
+.featured-copy p { font-size: 12px; line-height: 1.7; margin: 0; }
+.tunnel-hud footer { position: absolute; bottom: 32px; left: 4.2vw; right: 4.2vw; display: flex; align-items: center; gap: 24px; }
+.tunnel-hud footer button { margin-right: auto; }
+.tunnel-hud progress { width: 140px; accent-color: #3d6250; }
+.immersive-mode .site-header { background: linear-gradient(#e4e3d9f5, #e4e3d9b0, transparent); color: #24352c; }
+.immersive-mode .brand-sub { color: #4b5a50; }
+.immersive-mode .sample-notice { color: #435047; }
+.immersive-mode .mode-switch button { color: #435047; }
+.immersive-mode .mode-switch button[aria-pressed='true'] { background: #263c32; color: #f5f1df; }

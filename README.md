@@ -1,6 +1,6 @@
 # Career Journey
 
-个人成长叙事的独立交互实验 V0.1。包含三维卡片隧道和二维时间线，使用相同的六个示例章节。所有文字均为叙事占位内容。
+个人成长叙事的独立交互实验 V0.2。包含三维卡片隧道和二维时间线，使用相同的六个示例章节。所有文字均为叙事占位内容。
 
 ## 运行
 
@@ -38,7 +38,8 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm test
 ## 内容与参数
 
 - `src/data/chapters.ts` 管理标题、中英文内容、思考提示、可选时间标签与图片。
-- `src/journeyConfig.ts` 管理卡片尺寸、纵深、透视、滚动速度、阅读区间和平滑程度。
-- `docs/experiments/card-tunnel.md` 记录设计、技术机制、验收范围与迁移方法。
+- `src/lab/card-tunnel/config/` 管理卡墙尺寸与滚动阶段，`scene/CameraRig.tsx` 管理镜头轨迹。
+- `docs/experiments/card-tunnel-v0.2.md` 记录当前三维场景、验证产物与限制。
+- `docs/experiments/card-tunnel.md` 保留 V0.1 的历史说明。
 
 当前仓库从空仓库开始建立。实验基线为 `experiment/card-tunnel-base` 的空提交，开发分支为 `experiment/card-tunnel-v01`。

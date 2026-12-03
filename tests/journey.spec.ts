@@ -1,58 +1,62 @@
 import { expect, test } from "@playwright/test";
 
-test("desktop scene, natural forward and reverse scroll, all chapter jumps", async ({
+async function scrollToProgress(
+  page: import("@playwright/test").Page,
+  progress: number,
+) {
+  await page.evaluate(
+    (p) =>
+      window.scrollTo(
+        0,
+        p * (document.documentElement.scrollHeight - innerHeight),
+      ),
+    progress,
+  );
+  await expect
+    .poll(async () =>
+      Number(
+        await page.getByTestId("scene-state").getAttribute("data-progress"),
+      ),
+    )
+    .toBeCloseTo(progress, 2);
+}
+
+test("spatial world, reversible extraction, six chapters and fast scrolling", async ({
   page,
 }) => {
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
   });
   await page.goto("/lab/card-tunnel");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(
-    page.getByRole("button", { name: "Immersive Journey" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("article", { name: "1. The Beginning / 起点", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({ path: "test-results/screenshots/desktop-start.png" });
-  const initial = await page
-    .locator(".journey-card")
-    .first()
-    .evaluate((element) => getComputedStyle(element).transform);
-  await page.mouse.wheel(0, 1620);
-  await expect(page.locator(".current-number")).toHaveText("02");
-  await expect
-    .poll(() =>
-      page
-        .locator(".journey-card")
-        .first()
-        .evaluate((element) => getComputedStyle(element).transform),
-    )
-    .not.toBe(initial);
-  await page.mouse.wheel(0, -1620);
-  await expect(page.locator(".current-number")).toHaveText("01");
-  for (let index = 0; index < 6; index++) {
-    await page.locator(".chapter-nav button").nth(index).click();
-    await expect(page.locator(".current-number")).toHaveText(
-      String(index + 1).padStart(2, "0"),
-    );
-    await expect(
-      page.locator(".chapter-nav button").nth(index),
-    ).toHaveAttribute("aria-current", "step");
+  const scene = page.getByTestId("scene-state");
+  await expect(scene).toHaveAttribute("data-wall", "100");
+  await expect(page.locator("canvas")).toBeVisible();
+  const initialCamera = await scene.getAttribute("data-camera");
+  for (const progress of [0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0]) {
+    await scrollToProgress(page, progress);
+    await expect(scene).toHaveAttribute("data-wall", "100");
   }
-  await expect(
-    page.getByRole("progressbar", { name: "旅程总进度" }),
-  ).toHaveAttribute("value", "100");
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: "test-results/screenshots/desktop-final.png" });
-  await page.locator(".chapter-nav button").nth(3).click();
-  await expect(page.locator(".current-number")).toHaveText("04");
-  await page.waitForTimeout(800);
-  await page.screenshot({
-    path: "test-results/screenshots/desktop-middle.png",
-  });
+  await expect(scene).toHaveAttribute("data-camera", initialCamera!);
+  for (let index = 0; index < 6; index++) {
+    await page.locator(".tunnel-hud nav button").nth(index).click();
+    await expect(scene).toHaveAttribute("data-active", String(index));
+    await expect
+      .poll(async () =>
+        Number(
+          await page
+            .locator("[data-chapter]")
+            .nth(index)
+            .evaluate((e) => getComputedStyle(e).opacity),
+        ),
+      )
+      .toBeGreaterThan(0.95);
+  }
+  await page.keyboard.press("Control+End");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "100");
+  await page.keyboard.press("Control+Home");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
   expect(errors).toEqual([]);
 });
 
@@ -92,18 +96,25 @@ test("native keyboard scrolling and chapter controls", async ({ page }) => {
   await expect(page.locator(".current-number")).toHaveText("01");
 });
 
-test("reduced motion gives all content and responds to preference changes", async ({
+test("reduced motion uses stationary showcase with all chapter controls", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/lab/card-tunnel");
-  await expect(page.getByTestId("tunnel")).toHaveCount(0);
+  const scene = page.getByTestId("scene-state");
+  await expect(scene).toHaveAttribute("data-progress", "0.5400");
+  await page.waitForTimeout(300);
+  const camera = await scene.getAttribute("data-camera");
+  for (let index = 0; index < 6; index++) {
+    await page.locator(".tunnel-hud nav button").nth(index).click();
+    await expect(scene).toHaveAttribute("data-active", String(index));
+    await expect(scene).toHaveAttribute("data-camera", camera!);
+  }
+  await page.getByRole("button", { name: "Classic Timeline" }).click();
   await expect(page.locator(".timeline-list > li")).toHaveCount(6);
-  await expect(
-    page.getByRole("button", { name: "Immersive Journey" }),
-  ).toBeDisabled();
+  await page.getByRole("button", { name: "Immersive Journey" }).click();
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.getByTestId("tunnel")).toBeVisible();
+  await expect(scene).toHaveAttribute("data-progress", "0.0000");
 });
 
 test("mobile touch scrolling, readable content and no horizontal overflow", async ({
@@ -160,24 +171,14 @@ test("responsive resizing and small laptop reading bounds", async ({
 }) => {
   await page.setViewportSize({ width: 1024, height: 650 });
   await page.goto("/lab/card-tunnel");
-  for (let index = 0; index < 6; index++) {
-    await page.locator(".chapter-nav button").nth(index).click();
-    const card = page.locator(".journey-card").nth(index);
-    await expect
-      .poll(() =>
-        card.evaluate((element) =>
-          Math.abs(
-            new DOMMatrixReadOnly(getComputedStyle(element).transform).m43,
-          ),
-        ),
-      )
-      .toBeLessThan(0.1);
-    const bounds = await card.boundingBox();
-    expect(bounds!.x).toBeGreaterThan(0);
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1024);
-    expect(bounds!.y).toBeGreaterThan(83);
-    expect(bounds!.y + bounds!.height).toBeLessThan(540);
-  }
+  await scrollToProgress(page, 0.54);
+  const bounds = await page.locator("canvas").boundingBox();
+  expect(bounds!.width).toBe(1024);
+  expect(bounds!.height).toBe(650);
+  await expect(page.getByTestId("scene-state")).toHaveAttribute(
+    "data-wall",
+    "100",
+  );
   await page.screenshot({ path: "test-results/screenshots/laptop.png" });
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(page.getByTestId("tunnel")).toHaveCount(0);
