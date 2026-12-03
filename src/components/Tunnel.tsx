@@ -46,7 +46,7 @@ export function Tunnel({ chapters, onProgress }: TunnelProps) {
         const z = -distance * config.cardSpacing;
         const side = index % 2 === 0 ? 1 : -1;
         const offsetX = side * (45 + Math.min(Math.max(distance, 0), 2) * 300);
-        const offsetY = distance > 0 ? ((index % 3) - 1) * 100 : 0;
+        const offsetY = ((index % 3) - 1) * 100 * clamp(distance, 0, 1);
         const farFade = clamp(
           1 - Math.max(distance, 0) / (config.spaceDepth / config.cardSpacing),
           config.farOpacity,

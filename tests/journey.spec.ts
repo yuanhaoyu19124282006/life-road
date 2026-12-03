@@ -160,11 +160,24 @@ test("responsive resizing and small laptop reading bounds", async ({
 }) => {
   await page.setViewportSize({ width: 1024, height: 650 });
   await page.goto("/lab/card-tunnel");
-  await page.waitForTimeout(300);
-  const bounds = await page.locator(".journey-card").first().boundingBox();
-  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1024);
-  expect(bounds!.y).toBeGreaterThan(83);
-  expect(bounds!.y + bounds!.height).toBeLessThan(540);
+  for (let index = 0; index < 6; index++) {
+    await page.locator(".chapter-nav button").nth(index).click();
+    const card = page.locator(".journey-card").nth(index);
+    await expect
+      .poll(() =>
+        card.evaluate((element) =>
+          Math.abs(
+            new DOMMatrixReadOnly(getComputedStyle(element).transform).m43,
+          ),
+        ),
+      )
+      .toBeLessThan(0.1);
+    const bounds = await card.boundingBox();
+    expect(bounds!.x).toBeGreaterThan(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1024);
+    expect(bounds!.y).toBeGreaterThan(83);
+    expect(bounds!.y + bounds!.height).toBeLessThan(540);
+  }
   await page.screenshot({ path: "test-results/screenshots/laptop.png" });
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(page.getByTestId("tunnel")).toHaveCount(0);
